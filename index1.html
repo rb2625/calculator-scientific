@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Scientific Calculator</title>
+    <link rel="stylesheet" href="styles1.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="shell">
+      <div class="calc">
+        <!-- Display -->
+        <div class="display">
+          <div class="display-top">
+            <button class="hist-btn" onclick="showHistory()" title="History">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <polyline points="1 4 1 10 7 10" />
+                <path d="M3.51 15a9 9 0 1 0 .49-5" />
+                <line x1="12" y1="7" x2="12" y2="12" />
+                <polyline points="12 12 15.5 14" />
+              </svg>
+              History
+            </button>
+            <span class="angle-badge" id="angleIndicator">DEG</span>
+          </div>
+          <div class="expr-line" id="exprLine">&nbsp;</div>
+          <div class="result-line" id="resultLine">0</div>
+        </div>
+
+        <!-- History panel (slides in) -->
+        <div class="hist-panel" id="histPanel">
+          <div class="hist-header">
+            <span>History</span>
+            <button class="hist-clear" onclick="clearHistory()">
+              Clear all
+            </button>
+          </div>
+          <div class="hist-list" id="histList">
+            <p class="hist-empty">No calculations yet.</p>
+          </div>
+        </div>
+
+        <!-- Top control row: Deg/Rad toggle + Inv + AC + DEL -->
+        <div class="ctrl-row">
+          <div class="seg-ctrl">
+            <button class="seg active" id="degBtn" onclick="setAngle('deg')">
+              Deg
+            </button>
+            <button class="seg" id="radBtn" onclick="setAngle('rad')">
+              Rad
+            </button>
+          </div>
+          <button class="btn ctrl" id="invBtn" onclick="toggleInv()">
+            Inv
+          </button>
+          <button class="btn ctrl red" onclick="clearAll()">AC</button>
+          <button class="btn ctrl" onclick="deleteLast()">&#9003;</button>
+        </div>
+
+        <!-- Button grid: 8 columns -->
+        <div class="grid">
+          <!-- Row A -->
+          <button class="btn sci" id="btn-fact" onclick="trigPress('fact')">
+            x!
+          </button>
+          <button class="btn sci" onclick="append('(')"><span>(</span></button>
+          <button class="btn sci" onclick="append(')')"><span>)</span></button>
+          <button class="btn sci" onclick="append('%')">%</button>
+          <button class="btn num" onclick="append('7')">7</button>
+          <button class="btn num" onclick="append('8')">8</button>
+          <button class="btn num" onclick="append('9')">9</button>
+          <button class="btn op" onclick="append('÷')">÷</button>
+
+          <!-- Row B -->
+          <button class="btn sci" id="btn-sin" onclick="trigPress('sin')">
+            sin
+          </button>
+          <button class="btn sci" onclick="appendFn('ln(')">ln</button>
+          <button class="btn sci" onclick="appendConst('π')">π</button>
+          <button class="btn sci" onclick="appendConst('e')">e</button>
+          <button class="btn num" onclick="append('4')">4</button>
+          <button class="btn num" onclick="append('5')">5</button>
+          <button class="btn num" onclick="append('6')">6</button>
+          <button class="btn op" onclick="append('×')">×</button>
+
+          <!-- Row C -->
+          <button class="btn sci" id="btn-cos" onclick="trigPress('cos')">
+            cos
+          </button>
+          <button class="btn sci" onclick="appendFn('log(')">log</button>
+          <button class="btn sci" onclick="appendFn('sqrt(')">√</button>
+          <button class="btn sci" onclick="append('^')">xʸ</button>
+          <button class="btn num" onclick="append('1')">1</button>
+          <button class="btn num" onclick="append('2')">2</button>
+          <button class="btn num" onclick="append('3')">3</button>
+          <button class="btn op" onclick="append('−')">−</button>
+
+          <!-- Row D -->
+          <button class="btn sci" id="btn-tan" onclick="trigPress('tan')">
+            tan
+          </button>
+          <button class="btn sci" onclick="appendFn('abs(')">|x|</button>
+          <button class="btn sci" onclick="append('²')">x²</button>
+          <button class="btn sci" onclick="appendFn('cbrt(')">∛</button>
+          <button class="btn num wide" onclick="append('0')">0</button>
+          <button class="btn num" onclick="append('.')">.</button>
+          <button class="btn eq" onclick="calculate()">=</button>
+          <button class="btn op" onclick="append('+')">+</button>
+        </div>
+
+        <!-- Bottom row: Ans, EXP, log2, ! -->
+        <div class="bottom-row">
+          <button class="btn aux" onclick="insertAns()">Ans</button>
+          <button class="btn aux" onclick="append('E')">EXP</button>
+          <button class="btn aux" onclick="appendFn('log2(')">log₂</button>
+          <button class="btn aux" onclick="appendFn('cbrt(')">x^(1/3)</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let expr = "";
+      let isRad = false;
+      let isInv = false;
+      let lastAns = 0;
+      let history = [];
+
+      const resultLine = document.getElementById("resultLine");
+      const exprLine = document.getElementById("exprLine");
+
+      function setAngle(mode) {
+        isRad = mode === "rad";
+        document.getElementById("angleIndicator").textContent = isRad
+          ? "RAD"
+          : "DEG";
+        document.getElementById("degBtn").classList.toggle("active", !isRad);
+        document.getElementById("radBtn").classList.toggle("active", isRad);
+      }
+
+      function toggleInv() {
+        isInv = !isInv;
+        const invBtn = document.getElementById("invBtn");
+        invBtn.classList.toggle("inv-on", isInv);
+        document.getElementById("btn-sin").textContent = isInv
+          ? "sin⁻¹"
+          : "sin";
+        document.getElementById("btn-cos").textContent = isInv
+          ? "cos⁻¹"
+          : "cos";
+        document.getElementById("btn-tan").textContent = isInv
+          ? "tan⁻¹"
+          : "tan";
+        document.getElementById("btn-fact").textContent = isInv ? "n!" : "x!";
+      }
+
+      function trigPress(fn) {
+        if (fn === "fact") {
+          appendFn("fact(");
+          return;
+        }
+        appendFn((isInv ? "a" : "") + fn + "(");
+      }
+
+      function append(val) {
+        expr += val === "²" ? "^2" : val;
+        updateDisplay();
+      }
+      function appendFn(fn) {
+        expr += fn;
+        updateDisplay();
+      }
+      function appendConst(c) {
+        expr += c === "π" ? "Math.PI" : "Math.E";
+        updateDisplay();
+      }
+      function insertAns() {
+        expr += lastAns;
+        updateDisplay();
+      }
+
+      function clearAll() {
+        expr = "";
+        resultLine.textContent = "0";
+        exprLine.textContent = "\u00a0";
+      }
+
+      function deleteLast() {
+        expr = expr.slice(0, -1);
+        updateDisplay();
+      }
+
+      function updateDisplay() {
+        exprLine.textContent = expr || "\u00a0";
+      }
+
+      function toRad(d) {
+        return (d * Math.PI) / 180;
+      }
+      function toDeg(r) {
+        return (r * 180) / Math.PI;
+      }
+      function fact(n) {
+        n = Math.round(n);
+        if (n < 0) return NaN;
+        let r = 1;
+        for (let i = 2; i <= n; i++) r *= i;
+        return r;
+      }
+
+      function calculate() {
+        try {
+          let e = expr;
+          e = e.replace(/÷/g, "/").replace(/×/g, "*").replace(/−/g, "-");
+          e = e.replace(/%/g, "/100").replace(/\^/g, "**");
+
+          if (!isRad) {
+            e = e
+              .replace(/\basin\(/g, "__AS__(")
+              .replace(/\bacos\(/g, "__AC__(")
+              .replace(/\batan\(/g, "__AT__(");
+            e = e
+              .replace(/\bsin\(/g, "Math.sin(toRad(")
+              .replace(/\bcos\(/g, "Math.cos(toRad(")
+              .replace(/\btan\(/g, "Math.tan(toRad(");
+            e = e
+              .replace(/__AS__\(/g, "toDeg(Math.asin(")
+              .replace(/__AC__\(/g, "toDeg(Math.acos(")
+              .replace(/__AT__\(/g, "toDeg(Math.atan(");
+          } else {
+            e = e
+              .replace(/\basin\(/g, "Math.asin(")
+              .replace(/\bacos\(/g, "Math.acos(")
+              .replace(/\batan\(/g, "Math.atan(");
+            e = e
+              .replace(/\bsin\(/g, "Math.sin(")
+              .replace(/\bcos\(/g, "Math.cos(")
+              .replace(/\btan\(/g, "Math.tan(");
+          }
+
+          e = e
+            .replace(/\bsqrt\(/g, "Math.sqrt(")
+            .replace(/\bcbrt\(/g, "Math.cbrt(")
+            .replace(/\blog2\(/g, "Math.log2(")
+            .replace(/\blog\(/g, "Math.log10(")
+            .replace(/\bln\(/g, "Math.log(")
+            .replace(/\babs\(/g, "Math.abs(")
+            .replace(/\bfact\(/g, "fact(")
+            .replace(/E/g, "e");
+
+          const open = (e.match(/\(/g) || []).length;
+          const close = (e.match(/\)/g) || []).length;
+          e += ")".repeat(Math.max(0, open - close));
+
+          const result = Function(
+            '"use strict";' +
+              "const toRad=" +
+              toRad.toString() +
+              ";" +
+              "const toDeg=" +
+              toDeg.toString() +
+              ";" +
+              "const fact=" +
+              fact.toString() +
+              ";" +
+              "return (" +
+              e +
+              ");",
+          )();
+
+          const fmt = parseFloat(result.toFixed(10)).toString();
+          history.unshift({ expr: expr, result: fmt });
+          if (history.length > 30) history.pop();
+          lastAns = parseFloat(fmt);
+
+          exprLine.textContent = expr + " =";
+          resultLine.textContent = fmt;
+          expr = fmt;
+
+          resultLine.classList.remove("pop");
+          void resultLine.offsetWidth;
+          resultLine.classList.add("pop");
+        } catch {
+          resultLine.textContent = "Error";
+          expr = "";
+        }
+      }
+
+      function showHistory() {
+        const panel = document.getElementById("histPanel");
+        panel.classList.toggle("open");
+        renderHistory();
+      }
+
+      function renderHistory() {
+        const list = document.getElementById("histList");
+        if (!history.length) {
+          list.innerHTML = '<p class="hist-empty">No calculations yet.</p>';
+          return;
+        }
+        list.innerHTML = history
+          .map(
+            (h) =>
+              `<div class="hist-item" onclick="useHistory('${h.result}')">
+        <span class="hist-expr">${h.expr}</span>
+        <span class="hist-res">= ${h.result}</span>
+      </div>`,
+          )
+          .join("");
+      }
+
+      function useHistory(val) {
+        expr = val;
+        updateDisplay();
+        document.getElementById("histPanel").classList.remove("open");
+      }
+
+      function clearHistory() {
+        history = [];
+        renderHistory();
+      }
+
+      document.addEventListener("keydown", (e) => {
+        const map = {
+          "+": "+",
+          "-": "−",
+          "*": "×",
+          ".": ".",
+          "(": " (",
+          ")": ")",
+          "%": "%",
+        };
+        if (e.key >= "0" && e.key <= "9") append(e.key);
+        else if (map[e.key]) append(map[e.key]);
+        else if (e.key === "/") {
+          e.preventDefault();
+          append("÷");
+        } else if (e.key === "Enter" || e.key === "=") calculate();
+        else if (e.key === "Backspace") deleteLast();
+        else if (e.key === "Escape") clearAll();
+      });
+    </script>
+  </body>
+</html>
